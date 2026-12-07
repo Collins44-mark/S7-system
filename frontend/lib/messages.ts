@@ -179,6 +179,10 @@ const en: Record<string, string> = {
   "orders.cancelConfirm":
     "Cancel this order? The items go back to stock, and it is left out of sales.",
   "orders.cancelFailed": "Could not cancel the order",
+  "orders.returnOrder": "Return order",
+  "orders.returnConfirm":
+    "Return this order? The items leave stock again, and it counts in sales.",
+  "orders.returnFailed": "Could not return the order",
   "orders.editOrder": "Edit order",
   "orders.editOrderHint":
     "Update items or amount paid, then save to issue the corrected receipt.",
@@ -584,6 +588,10 @@ const sw: Record<string, string> = {
   "orders.cancelConfirm":
     "Futa agizo hili? Bidhaa zinarudi stooni, na halitahesabiwa kwenye mauzo.",
   "orders.cancelFailed": "Imeshindikana kufuta agizo",
+  "orders.returnOrder": "Rudisha agizo",
+  "orders.returnConfirm":
+    "Rudisha agizo hili? Bidhaa zinatoka stooni tena, na litahesabiwa kwenye mauzo.",
+  "orders.returnFailed": "Imeshindikana kurudisha agizo",
   "orders.editOrder": "Hariri agizo",
   "orders.editOrderHint":
     "Sasisha bidhaa au kiasi kilicholipwa, kisha uhifadhi risiti iliyosahihishwa.",

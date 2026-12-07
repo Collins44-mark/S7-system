@@ -9,6 +9,7 @@ export class CheckoutError extends Error {
       | 'PHONE_REQUIRED'
       | 'PHONE_IN_USE'
       | 'ORDER_CANCELLED'
+      | 'ORDER_NOT_CANCELLED'
       | 'DUPLICATE_ORDER_ITEM'
       | 'AMOUNT_BELOW_RECORDED_PAYMENTS'
       | 'DISCOUNT_INVALID'

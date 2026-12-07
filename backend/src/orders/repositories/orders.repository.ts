@@ -725,4 +725,122 @@ export class OrdersRepository {
       });
     });
   }
+
+  /**
+   * Put a cancelled order back into stock, sales, and any account or debt balance.
+   */
+  restoreCheckoutTransaction(businessId: string, orderId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const order = await tx.order.findFirst({
+        where: { id: orderId, businessId },
+        include: { orderItems: true, payments: true, debt: true },
+      });
+      if (!order) return null;
+      if (order.status !== OrderStatus.CANCELLED) {
+        throw new CheckoutError(
+          'Only a cancelled order can be returned',
+          'ORDER_NOT_CANCELLED',
+        );
+      }
+
+      for (const line of order.orderItems) {
+        const taken = await tx.item.updateMany({
+          where: {
+            id: line.itemId,
+            businessId,
+            quantity: { gte: line.quantity },
+          },
+          data: { quantity: { decrement: line.quantity } },
+        });
+        if (taken.count !== 1) {
+          const item = await tx.item.findFirst({
+            where: { id: line.itemId, businessId },
+            select: { name: true },
+          });
+          throw new CheckoutError(
+            `Insufficient stock for ${item?.name ?? 'item'}`,
+            'INSUFFICIENT_STOCK',
+            item?.name,
+          );
+        }
+      }
+
+      const accountPaid = order.payments.reduce((sum, payment) => {
+        if (payment.method !== 'ACCOUNT') return sum;
+        return sum.add(payment.amount);
+      }, new Prisma.Decimal(0));
+      if (accountPaid.gt(0)) {
+        const taken = await tx.customer.updateMany({
+          where: {
+            id: order.customerId,
+            creditBalance: { gte: accountPaid },
+          },
+          data: { creditBalance: { decrement: accountPaid } },
+        });
+        if (taken.count !== 1) {
+          throw new CheckoutError(
+            'Not enough money on this account',
+            'INSUFFICIENT_ACCOUNT',
+          );
+        }
+        const customer = await tx.customer.findUniqueOrThrow({
+          where: { id: order.customerId },
+          select: { creditBalance: true },
+        });
+        await tx.accountEntry.create({
+          data: {
+            customerId: order.customerId,
+            businessId,
+            orderId: order.id,
+            amount: accountPaid.neg(),
+            balanceAfter: customer.creditBalance,
+            kind: 'PURCHASE',
+            method: 'ACCOUNT',
+            note: 'Order returned',
+          },
+        });
+      }
+
+      const status: OrderStatus = order.balance.lte(0)
+        ? OrderStatus.COMPLETED
+        : OrderStatus.PENDING;
+      if (order.balance.gt(0)) {
+        if (order.debt) {
+          await tx.debt.update({
+            where: { id: order.debt.id },
+            data: {
+              amount: order.balance,
+              status: DebtStatus.OPEN,
+              settledAt: null,
+            },
+          });
+        } else {
+          await tx.debt.create({
+            data: {
+              orderId: order.id,
+              customerId: order.customerId,
+              amount: order.balance,
+              status: DebtStatus.OPEN,
+              createdAt: order.createdAt,
+            },
+          });
+        }
+      }
+
+      await tx.order.update({
+        where: { id: order.id },
+        data: { status },
+      });
+
+      return tx.order.findFirstOrThrow({
+        where: { id: order.id },
+        include: {
+          customer: true,
+          orderItems: { include: { item: true } },
+          payments: true,
+          debt: true,
+        },
+      });
+    });
+  }
 }

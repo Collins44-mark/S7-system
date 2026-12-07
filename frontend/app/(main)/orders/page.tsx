@@ -602,7 +602,11 @@ export default function OrdersPage() {
                     <DropdownMenu>
                       <DropdownMenuTrigger
                         className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100"
-                        aria-label={t("orders.editOrder")}
+                        aria-label={
+                          o.status === "CANCELLED"
+                            ? t("orders.returnOrder")
+                            : t("orders.editOrder")
+                        }
                       >
                         <MoreVertical className="h-4 w-4" />
                       </DropdownMenuTrigger>
@@ -634,7 +638,27 @@ export default function OrdersPage() {
                           >
                             {t("orders.cancel")}
                           </DropdownMenuItem>
-                        ) : null}
+                        ) : (
+                          <DropdownMenuItem
+                            onClick={() => {
+                              if (!window.confirm(t("orders.returnConfirm"))) {
+                                return;
+                              }
+                              setCancelError(null);
+                              void api
+                                .post(`/orders/${o.id}/restore`)
+                                .then(() => refetch())
+                                .catch((err: unknown) => {
+                                  const message = getApiErrorMessage(err);
+                                  setCancelError(
+                                    message || t("orders.returnFailed"),
+                                  );
+                                });
+                            }}
+                          >
+                            {t("orders.returnOrder")}
+                          </DropdownMenuItem>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                     <button

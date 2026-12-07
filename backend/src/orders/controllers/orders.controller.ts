@@ -44,6 +44,11 @@ export class OrdersController {
     return this.orders.cancel(user, id);
   }
 
+  @Post(':id/restore')
+  restore(@CurrentUser() user: BusinessPrincipal, @Param('id') id: string) {
+    return this.orders.restore(user, id);
+  }
+
   @Patch(':id')
   update(
     @CurrentUser() user: BusinessPrincipal,
