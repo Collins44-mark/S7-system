@@ -3,6 +3,7 @@ import {
   ArrayMinSize,
   IsArray,
   IsIn,
+  IsISO8601,
   IsNotEmpty,
   IsNumber,
   IsOptional,
@@ -77,4 +78,9 @@ export class CreateOrderDto {
   @IsNumber()
   @Min(0)
   discount?: number;
+
+  /** When the sale happened. Lets a book sale be entered on a later day. */
+  @IsOptional()
+  @IsISO8601()
+  soldAt?: string;
 }

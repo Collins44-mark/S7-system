@@ -16,6 +16,7 @@ export class DebtsRepository {
     return this.prisma.debt.findMany({
       where: {
         customer: { businessId },
+        order: { status: { not: OrderStatus.CANCELLED } },
       },
       orderBy: { createdAt: 'desc' },
       include: {

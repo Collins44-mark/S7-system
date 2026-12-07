@@ -54,4 +54,19 @@ export class OrdersService {
       throw err;
     }
   }
+
+  async cancel(user: BusinessPrincipal, id: string) {
+    try {
+      const order = await this.orders.cancelCheckoutTransaction(user.sub, id);
+      if (!order) {
+        throw new NotFoundException('Order not found');
+      }
+      return order;
+    } catch (err) {
+      if (err instanceof CheckoutError) {
+        throw new BadRequestException(err.message);
+      }
+      throw err;
+    }
+  }
 }

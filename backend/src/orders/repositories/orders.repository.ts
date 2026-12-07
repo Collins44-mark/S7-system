@@ -27,6 +27,26 @@ function pricedTotal(subtotal: Prisma.Decimal, discountRaw: unknown) {
   return { discount, total: subtotal.sub(discount) };
 }
 
+/** Noon on the chosen day, or now when the sale is entered as it happens. */
+function saleInstant(soldAt?: string): Date {
+  if (!soldAt) return new Date();
+  const instant = new Date(soldAt);
+  if (Number.isNaN(instant.getTime()) || instant.getUTCFullYear() < 2000) {
+    throw new CheckoutError(
+      'Enter a valid order date.',
+      'ORDER_DATE_INVALID',
+    );
+  }
+  // Allow the rest of today when the chosen time is still ahead of the clock.
+  if (instant.getTime() > Date.now() + 36 * 60 * 60 * 1000) {
+    throw new CheckoutError(
+      'Order date cannot be in the future.',
+      'ORDER_DATE_FUTURE',
+    );
+  }
+  return instant;
+}
+
 @Injectable()
 export class OrdersRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -211,6 +231,8 @@ export class OrdersRepository {
         accountBalanceAfter = after.creditBalance;
       }
 
+      const soldAt = saleInstant(dto.soldAt);
+
       const bizSeq = await tx.business.update({
         where: { id: businessId },
         data: {
@@ -235,6 +257,7 @@ export class OrdersRepository {
           balance,
           paymentMethod: dto.paymentMethod as PM,
           status,
+          createdAt: soldAt,
           orderItems: {
             create: prepared.map((p) => ({
               itemId: p.item.id,
@@ -262,6 +285,7 @@ export class OrdersRepository {
           method: dto.paymentMethod as PM,
           businessId,
           note: 'Order checkout',
+          createdAt: soldAt,
         },
       });
 
@@ -272,6 +296,7 @@ export class OrdersRepository {
             customerId: customer.id,
             amount: balance,
             status: DebtStatus.OPEN,
+            createdAt: soldAt,
           },
         });
       }
@@ -287,6 +312,7 @@ export class OrdersRepository {
             kind: 'PURCHASE',
             method: 'ACCOUNT',
             note: 'Sale',
+            createdAt: soldAt,
           },
         });
       }
@@ -475,6 +501,7 @@ export class OrdersRepository {
         });
       }
 
+      const soldAt = dto.soldAt ? saleInstant(dto.soldAt) : null;
       const updatedCheckoutAmount = amountPaid.sub(laterPayments);
       const checkoutAdjustment = updatedCheckoutAmount.sub(
         checkoutPayment.amount,
@@ -509,13 +536,24 @@ export class OrdersRepository {
           data: {
             amount: updatedCheckoutAmount.neg(),
             balanceAfter: customer.creditBalance,
+            ...(soldAt ? { createdAt: soldAt } : {}),
           },
         });
+      } else if (soldAt) {
+        await tx.accountEntry.updateMany({
+          where: { orderId: order.id, kind: 'PURCHASE' },
+          data: { createdAt: soldAt },
+        });
       }
-      if (!checkoutAdjustment.isZero()) {
+      if (soldAt || !checkoutAdjustment.isZero()) {
         await tx.payment.update({
           where: { id: checkoutPayment.id },
-          data: { amount: updatedCheckoutAmount },
+          data: {
+            ...(checkoutAdjustment.isZero()
+              ? {}
+              : { amount: updatedCheckoutAmount }),
+            ...(soldAt ? { createdAt: soldAt } : {}),
+          },
         });
       }
 
@@ -551,6 +589,7 @@ export class OrdersRepository {
           otherCharges,
           discount,
           status,
+          ...(soldAt ? { createdAt: soldAt } : {}),
           orderItems: {
             deleteMany: {},
             create: prepared.map((p) => ({
@@ -570,7 +609,12 @@ export class OrdersRepository {
         if (debt) {
           await tx.debt.update({
             where: { id: debt.id },
-            data: { amount: balance, status: DebtStatus.OPEN, settledAt: null },
+            data: {
+              amount: balance,
+              status: DebtStatus.OPEN,
+              settledAt: null,
+              ...(soldAt ? { createdAt: soldAt } : {}),
+            },
           });
         } else {
           await tx.debt.create({
@@ -579,6 +623,7 @@ export class OrdersRepository {
               customerId: order.customerId,
               amount: balance,
               status: DebtStatus.OPEN,
+              ...(soldAt ? { createdAt: soldAt } : {}),
             },
           });
         }
@@ -592,6 +637,82 @@ export class OrdersRepository {
           },
         });
       }
+
+      return tx.order.findFirstOrThrow({
+        where: { id: order.id },
+        include: {
+          customer: true,
+          orderItems: { include: { item: true } },
+          payments: true,
+          debt: true,
+        },
+      });
+    });
+  }
+
+  /**
+   * Mark an order cancelled, return its items to stock, and drop it from balances.
+   */
+  cancelCheckoutTransaction(businessId: string, orderId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const order = await tx.order.findFirst({
+        where: { id: orderId, businessId },
+        include: { orderItems: true, payments: true, debt: true },
+      });
+      if (!order) return null;
+      if (order.status === OrderStatus.CANCELLED) {
+        throw new CheckoutError(
+          'This order is already cancelled',
+          'ORDER_CANCELLED',
+        );
+      }
+
+      for (const line of order.orderItems) {
+        await tx.item.update({
+          where: { id: line.itemId },
+          data: { quantity: { increment: line.quantity } },
+        });
+      }
+
+      const accountPaid = order.payments.reduce((sum, payment) => {
+        if (payment.method !== 'ACCOUNT') return sum;
+        return sum.add(payment.amount);
+      }, new Prisma.Decimal(0));
+      if (accountPaid.gt(0)) {
+        const customer = await tx.customer.update({
+          where: { id: order.customerId },
+          data: { creditBalance: { increment: accountPaid } },
+          select: { creditBalance: true },
+        });
+        await tx.accountEntry.create({
+          data: {
+            customerId: order.customerId,
+            businessId,
+            orderId: order.id,
+            amount: accountPaid,
+            balanceAfter: customer.creditBalance,
+            kind: 'DEPOSIT',
+            method: 'ACCOUNT',
+            note: 'Order cancelled',
+          },
+        });
+      }
+
+      if (order.debt) {
+        await tx.debt.update({
+          where: { id: order.debt.id },
+          data: {
+            amount: new Prisma.Decimal(0),
+            status: DebtStatus.SETTLED,
+            settledAt: new Date(),
+          },
+        });
+      }
+
+      await tx.order.update({
+        where: { id: order.id },
+        data: { status: OrderStatus.CANCELLED },
+      });
 
       return tx.order.findFirstOrThrow({
         where: { id: order.id },

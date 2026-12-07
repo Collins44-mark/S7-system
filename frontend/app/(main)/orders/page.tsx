@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n-context";
 import { useSearch } from "@/lib/search-context";
 import { api } from "@/lib/api";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { formatAmountInput, money, parseAmount } from "@/lib/format";
 import { useAsyncData } from "@/hooks/use-async-data";
 import { ErrorBanner } from "@/components/error-banner";
@@ -98,6 +99,28 @@ function startOfLocalDay(d: Date) {
   return x;
 }
 
+function localDateInput(d: Date) {
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${month}-${day}`;
+}
+
+function soldAtIso(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  if (value > localDateInput(new Date())) return null;
+  const [year, month, day] = value.split("-").map(Number);
+  if (year < 2000) return null;
+  const date = new Date(year, month - 1, day, 12, 0, 0, 0);
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+  return date.toISOString();
+}
+
 function receiptSearchText(value: string | null | undefined) {
   if (!value) return "";
   const raw = value.trim().toLowerCase();
@@ -180,6 +203,7 @@ export default function OrdersPage() {
   const [customerFilter, setCustomerFilter] = useState("all");
   const [methodFilter, setMethodFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [cancelError, setCancelError] = useState<string | null>(null);
 
   const loadOrders = useCallback(async () => {
     const { data } = await api.get<OrderRow[]>("/orders");
@@ -234,6 +258,9 @@ export default function OrdersPage() {
         return false;
       }
       if (methodFilter !== "all" && o.paymentMethod !== methodFilter) {
+        return false;
+      }
+      if (statusFilter === "all" && o.status === "CANCELLED") {
         return false;
       }
       if (statusFilter !== "all" && o.status !== statusFilter) {
@@ -317,6 +344,11 @@ export default function OrdersPage() {
   return (
     <div className="animate-in-page space-y-6">
       {error && <ErrorBanner message={error} onRetry={() => refetch()} />}
+      {cancelError ? (
+        <p className="text-sm text-red-600" role="alert">
+          {cancelError}
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-bold text-slate-800">
           {t("orders.title")}
@@ -527,7 +559,16 @@ export default function OrdersPage() {
           <TableBody>
             {pageRows.map((o) => (
               <TableRow key={o.id} className="border-slate-100">
-                <TableCell className="font-medium">#{o.orderNumber}</TableCell>
+                <TableCell className="font-medium">
+                  <div>#{o.orderNumber}</div>
+                  <div className="text-xs font-normal text-slate-500">
+                    {new Date(o.createdAt).toLocaleDateString(undefined, {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })}
+                  </div>
+                </TableCell>
                 <TableCell>{o.customer.name}</TableCell>
                 <TableCell>{money(o.totalAmount)}</TableCell>
                 <TableCell>{money(o.amountPaid)}</TableCell>
@@ -544,12 +585,16 @@ export default function OrdersPage() {
                     className={
                       o.status === "COMPLETED"
                         ? "bg-green-100 text-green-800"
-                        : "bg-amber-100 text-amber-800"
+                        : o.status === "CANCELLED"
+                          ? "bg-slate-100 text-slate-600"
+                          : "bg-amber-100 text-amber-800"
                     }
                   >
                     {o.status === "COMPLETED"
                       ? t("dashboard.paid")
-                      : t("dashboard.pending")}
+                      : o.status === "CANCELLED"
+                        ? t("orders.status.CANCELLED")
+                        : t("dashboard.pending")}
                   </Badge>
                 </TableCell>
                 <TableCell>
@@ -562,9 +607,34 @@ export default function OrdersPage() {
                         <MoreVertical className="h-4 w-4" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => setEditingOrder(o)}>
-                          {t("orders.editOrder")}
-                        </DropdownMenuItem>
+                        {o.status !== "CANCELLED" ? (
+                          <DropdownMenuItem onClick={() => setEditingOrder(o)}>
+                            {t("orders.editOrder")}
+                          </DropdownMenuItem>
+                        ) : null}
+                        {o.status !== "CANCELLED" ? (
+                          <DropdownMenuItem
+                            onClick={() => {
+                              if (!window.confirm(t("orders.cancelConfirm"))) {
+                                return;
+                              }
+                              setCancelError(null);
+                              void api
+                                .post(`/orders/${o.id}/cancel`)
+                                .then(() => refetch())
+                                .catch((err: unknown) => {
+                                  const message = getApiErrorMessage(err);
+                                  setCancelError(
+                                    message === "This order is already cancelled"
+                                      ? t("orders.status.CANCELLED")
+                                      : message || t("orders.cancelFailed"),
+                                  );
+                                });
+                            }}
+                          >
+                            {t("orders.cancel")}
+                          </DropdownMenuItem>
+                        ) : null}
                       </DropdownMenuContent>
                     </DropdownMenu>
                     <button
@@ -679,6 +749,19 @@ export default function OrdersPage() {
         t={t}
         onCreated={async (created, opts) => {
           setCreateOpen(false);
+          if (
+            !orderMatchesDate(
+              created.createdAt,
+              datePreset,
+              dateFrom,
+              dateTo,
+            )
+          ) {
+            const soldDay = localDateInput(new Date(created.createdAt));
+            setDatePreset("custom");
+            setDateFrom(soldDay);
+            setDateTo(soldDay);
+          }
           await refetch();
           setReceiptAutoPrint(Boolean(opts?.autoPrint));
           setReceipt({
@@ -703,6 +786,14 @@ export default function OrdersPage() {
         onClose={() => setEditingOrder(null)}
         onUpdated={async (updated) => {
           setEditingOrder(null);
+          if (
+            !orderMatchesDate(updated.createdAt, datePreset, dateFrom, dateTo)
+          ) {
+            const soldDay = localDateInput(new Date(updated.createdAt));
+            setDatePreset("custom");
+            setDateFrom(soldDay);
+            setDateTo(soldDay);
+          }
           await refetch();
           setReceiptAutoPrint(false);
           setReceipt({
@@ -758,6 +849,7 @@ function CreateOrderDialog({
   const [amountPaid, setAmountPaid] = useState("");
   const [otherCharges, setOtherCharges] = useState("");
   const [discount, setDiscount] = useState("");
+  const [soldOn, setSoldOn] = useState("");
   const [wantPrintReceipt, setWantPrintReceipt] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -779,6 +871,7 @@ function CreateOrderDialog({
       setAmountPaid("");
       setOtherCharges("");
       setDiscount("");
+      setSoldOn(localDateInput(new Date()));
       setWantPrintReceipt(true);
       setError(null);
       void api
@@ -957,6 +1050,15 @@ function CreateOrderDialog({
       setError(t("orders.discountTooHigh"));
       return;
     }
+    const soldAt = soldAtIso(soldOn);
+    if (!soldAt) {
+      setError(
+        soldOn > localDateInput(new Date())
+          ? t("orders.soldOnFuture")
+          : t("orders.soldOnInvalid"),
+      );
+      return;
+    }
     const nextTotal = payable - discountAmount;
     if (
       customerKind === "name" &&
@@ -980,6 +1082,7 @@ function CreateOrderDialog({
         amountPaid: paid,
         otherCharges: charges,
         discount: discountAmount,
+        soldAt,
       });
       onCreated(data, { autoPrint: wantPrintReceipt });
     } catch (err: unknown) {
@@ -1013,6 +1116,19 @@ function CreateOrderDialog({
           </p>
         )}
         <form onSubmit={finish} className="space-y-4">
+          <div>
+            <Label htmlFor="new-order-date">{t("orders.soldOn")}</Label>
+            <Input
+              id="new-order-date"
+              type="date"
+              value={soldOn}
+              max={localDateInput(new Date())}
+              onChange={(e) => setSoldOn(e.target.value)}
+              required
+              className="mt-1 rounded-xl"
+            />
+            <p className="mt-1 text-xs text-slate-500">{t("orders.soldOnHint")}</p>
+          </div>
           <div>
             <Label>{t("orders.customerSection")}</Label>
             <Select
@@ -1183,7 +1299,7 @@ function CreateOrderDialog({
                         type="button"
                         size="icon"
                         className="h-7 w-7 bg-blue-100 text-blue-700 hover:bg-blue-200"
-                        onClick={() => setQty(it.id, QTY_STEP)}
+                        onClick={() => setQty(it.id, 1)}
                       >
                         +
                       </Button>
@@ -1342,6 +1458,7 @@ function EditOrderDialog({
   const [discountInput, setDiscountInput] = useState("");
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
+  const [soldOn, setSoldOn] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const paidSyncedToLoadedTotal = useRef(false);
@@ -1382,6 +1499,7 @@ function EditOrderDialog({
     setDiscountInput(formatAmountInput(parseAmount(order.discount) ?? 0));
     setCustomerName(order.customer.name);
     setPhone(order.customer.phone ?? "");
+    setSoldOn(localDateInput(new Date(order.createdAt)));
     setError(null);
   }, [items, order]);
 
@@ -1558,6 +1676,15 @@ function EditOrderDialog({
       setError(t("orders.phoneRequired"));
       return;
     }
+    const soldAt = soldAtIso(soldOn);
+    if (!soldAt) {
+      setError(
+        soldOn > localDateInput(new Date())
+          ? t("orders.soldOnFuture")
+          : t("orders.soldOnInvalid"),
+      );
+      return;
+    }
     setSubmitting(true);
     try {
       const { data } = await api.patch<OrderRow>(`/orders/${order.id}`, {
@@ -1567,6 +1694,7 @@ function EditOrderDialog({
         discount: discountValue,
         customerName: customerName.trim(),
         ...(phone.trim() ? { customerPhone: phone.trim() } : {}),
+        soldAt,
       });
       await onUpdated(data);
     } catch (err: unknown) {
@@ -1601,6 +1729,21 @@ function EditOrderDialog({
                 {error}
               </p>
             ) : null}
+            <div>
+              <Label htmlFor="edit-order-date">{t("orders.soldOn")}</Label>
+              <Input
+                id="edit-order-date"
+                type="date"
+                value={soldOn}
+                max={localDateInput(new Date())}
+                onChange={(e) => setSoldOn(e.target.value)}
+                required
+                className="mt-1 rounded-xl"
+              />
+              <p className="mt-1 text-xs text-slate-500">
+                {t("orders.soldOnHint")}
+              </p>
+            </div>
             <div className="space-y-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
               <div className="flex items-center gap-3">
                 <Label htmlFor="edit-order-name" className="w-16 shrink-0">
@@ -1712,7 +1855,7 @@ function EditOrderDialog({
                         type="button"
                         size="icon"
                         className="h-7 w-7 bg-blue-100 text-blue-700 hover:bg-blue-200"
-                        onClick={() => setQty(item.id, QTY_STEP)}
+                        onClick={() => setQty(item.id, 1)}
                       >
                         +
                       </Button>

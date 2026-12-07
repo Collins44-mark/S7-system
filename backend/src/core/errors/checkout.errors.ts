@@ -12,7 +12,9 @@ export class CheckoutError extends Error {
       | 'DUPLICATE_ORDER_ITEM'
       | 'AMOUNT_BELOW_RECORDED_PAYMENTS'
       | 'DISCOUNT_INVALID'
-      | 'DISCOUNT_EXCEEDS_TOTAL',
+      | 'DISCOUNT_EXCEEDS_TOTAL'
+      | 'ORDER_DATE_INVALID'
+      | 'ORDER_DATE_FUTURE',
     public readonly detail?: string,
   ) {
     super(message);

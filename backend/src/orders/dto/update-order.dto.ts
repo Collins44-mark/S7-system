@@ -1,6 +1,7 @@
 import {
   ArrayMinSize,
   IsArray,
+  IsISO8601,
   IsNumber,
   IsOptional,
   IsString,
@@ -61,4 +62,9 @@ export class UpdateOrderDto {
   @IsString()
   @MaxLength(40)
   customerPhone?: string;
+
+  /** Correct the day this sale happened. */
+  @IsOptional()
+  @IsISO8601()
+  soldAt?: string;
 }

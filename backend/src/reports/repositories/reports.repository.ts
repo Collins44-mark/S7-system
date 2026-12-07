@@ -62,6 +62,7 @@ export class ReportsRepository {
     return this.prisma.order.findMany({
       where: {
         businessId,
+        status: { not: OrderStatus.CANCELLED },
         createdAt: { gte: start, lte: end },
       },
       orderBy: { createdAt: 'desc' },

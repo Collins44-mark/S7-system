@@ -171,6 +171,14 @@ const en: Record<string, string> = {
   "orders.searchItems": "Search items…",
   "orders.printReceiptAfter": "Print receipt after sale",
   "orders.newOrderTitle": "New order",
+  "orders.soldOn": "Order date",
+  "orders.soldOnHint": "Use the day this sale happened, including yesterday.",
+  "orders.soldOnInvalid": "Enter a valid order date.",
+  "orders.soldOnFuture": "Order date cannot be in the future.",
+  "orders.cancel": "Cancel order",
+  "orders.cancelConfirm":
+    "Cancel this order? The items go back to stock, and it is left out of sales.",
+  "orders.cancelFailed": "Could not cancel the order",
   "orders.editOrder": "Edit order",
   "orders.editOrderHint":
     "Update items or amount paid, then save to issue the corrected receipt.",
@@ -568,6 +576,14 @@ const sw: Record<string, string> = {
   "orders.searchItems": "Tafuta bidhaa…",
   "orders.printReceiptAfter": "Chapisha risiti baada ya mauzo",
   "orders.newOrderTitle": "Agizo jipya",
+  "orders.soldOn": "Tarehe ya agizo",
+  "orders.soldOnHint": "Weka siku mauzo yalifanyika, hata jana.",
+  "orders.soldOnInvalid": "Weka tarehe sahihi ya agizo.",
+  "orders.soldOnFuture": "Tarehe ya agizo haiwezi kuwa mbeleni.",
+  "orders.cancel": "Futa agizo",
+  "orders.cancelConfirm":
+    "Futa agizo hili? Bidhaa zinarudi stooni, na halitahesabiwa kwenye mauzo.",
+  "orders.cancelFailed": "Imeshindikana kufuta agizo",
   "orders.editOrder": "Hariri agizo",
   "orders.editOrderHint":
     "Sasisha bidhaa au kiasi kilicholipwa, kisha uhifadhi risiti iliyosahihishwa.",

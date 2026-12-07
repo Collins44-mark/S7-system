@@ -39,6 +39,11 @@ export class OrdersController {
     return this.orders.create(user, dto);
   }
 
+  @Post(':id/cancel')
+  cancel(@CurrentUser() user: BusinessPrincipal, @Param('id') id: string) {
+    return this.orders.cancel(user, id);
+  }
+
   @Patch(':id')
   update(
     @CurrentUser() user: BusinessPrincipal,

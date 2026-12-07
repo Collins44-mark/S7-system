@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { Prisma, type PaymentMethod } from '../../prisma/generated-imports';
+import {
+  OrderStatus,
+  Prisma,
+  type PaymentMethod,
+} from '../../prisma/generated-imports';
 
 @Injectable()
 export class CustomersRepository {
@@ -31,7 +35,11 @@ export class CustomersRepository {
 
   findReceipts(businessId: string, customerId: string) {
     return this.prisma.order.findMany({
-      where: { businessId, customerId },
+      where: {
+        businessId,
+        customerId,
+        status: { not: OrderStatus.CANCELLED },
+      },
       orderBy: { createdAt: 'desc' },
       include: {
         customer: true,
