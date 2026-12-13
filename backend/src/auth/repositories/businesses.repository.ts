@@ -22,6 +22,17 @@ const businessPublicSelect = {
 export class BusinessesRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  canSignIn(business: {
+    isActive: boolean;
+    subscriptionExpiresAt: Date | null;
+  }) {
+    return (
+      business.isActive &&
+      (!business.subscriptionExpiresAt ||
+        business.subscriptionExpiresAt.getTime() > Date.now())
+    );
+  }
+
   findByUniqueCode(uniqueCode: string) {
     return this.prisma.business.findUnique({ where: { uniqueCode } });
   }
@@ -32,7 +43,7 @@ export class BusinessesRepository {
 
   updateById(
     id: string,
-    data: { name?: string; isActive?: boolean },
+    data: { name?: string; isActive?: boolean; subscriptionExpiresAt?: Date },
   ) {
     return this.prisma.business.update({
       where: { id },
@@ -42,6 +53,7 @@ export class BusinessesRepository {
         name: true,
         uniqueCode: true,
         isActive: true,
+        subscriptionExpiresAt: true,
         createdAt: true,
       },
     });
@@ -85,6 +97,7 @@ export class BusinessesRepository {
         id: true,
         uniqueCode: true,
         isActive: true,
+        subscriptionExpiresAt: true,
       },
     });
   }
@@ -97,6 +110,7 @@ export class BusinessesRepository {
         name: true,
         uniqueCode: true,
         isActive: true,
+        subscriptionExpiresAt: true,
         createdAt: true,
       },
     });
@@ -106,6 +120,7 @@ export class BusinessesRepository {
     name: string;
     uniqueCode: string;
     passwordHash: string;
+    subscriptionExpiresAt?: Date;
   }) {
     return this.prisma.business.create({
       data,
@@ -114,6 +129,7 @@ export class BusinessesRepository {
         name: true,
         uniqueCode: true,
         isActive: true,
+        subscriptionExpiresAt: true,
         createdAt: true,
       },
     });
@@ -128,6 +144,7 @@ export class BusinessesRepository {
         name: true,
         uniqueCode: true,
         isActive: true,
+        subscriptionExpiresAt: true,
         createdAt: true,
       },
     });

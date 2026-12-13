@@ -41,6 +41,8 @@ model Business {
   uniqueCode   String   @unique
   passwordHash String
   isActive     Boolean  @default(true)
+  /** Null means no expiry; otherwise the account cannot sign in after this time. */
+  subscriptionExpiresAt DateTime?
   /** Monotonic counter for customer receipts (RCT-001). */
   lastReceiptSequence Int      @default(0)
   /** Monotonic counter for orders (ORD-001) per business. */

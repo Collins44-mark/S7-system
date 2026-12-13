@@ -54,8 +54,8 @@ export class AuthService {
     if (!ok) {
       throw new UnauthorizedException('Invalid credentials');
     }
-    if (!business!.isActive) {
-      throw new UnauthorizedException('Business account is inactive');
+    if (!this.businesses.canSignIn(business!)) {
+      throw new UnauthorizedException('Business account is inactive or its subscription has expired');
     }
 
     return {

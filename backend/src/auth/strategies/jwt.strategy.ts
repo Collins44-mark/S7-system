@@ -41,8 +41,8 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
 
     if (payload.role === 'BUSINESS' && payload.businessId) {
       const row = await this.businesses.findByIdForAuth(payload.sub);
-      if (!row || !row.isActive) {
-        throw new UnauthorizedException('Business account is inactive or missing');
+      if (!row || !this.businesses.canSignIn(row)) {
+        throw new UnauthorizedException('Business account is inactive, expired, or missing');
       }
       if (row.uniqueCode !== payload.businessId) {
         throw new UnauthorizedException();
