@@ -10,6 +10,8 @@ import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Plus } from "lucide-react";
 
 type BusinessRow = {
   id: string;
@@ -46,6 +48,7 @@ export default function AdminDashboardPage() {
   const [createError, setCreateError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [subscriptionChoices, setSubscriptionChoices] = useState<Record<string, SubscriptionChoice>>({});
   const [customDates, setCustomDates] = useState<Record<string, string>>({});
@@ -72,6 +75,7 @@ export default function AdminDashboardPage() {
       setPassword("");
       setNewSubscription("1");
       setNewCustomDate("");
+      setCreateOpen(false);
       await refetch();
     } catch (err: unknown) {
       setCreateError(getApiErrorMessage(err));
@@ -114,21 +118,33 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-10">
-      <h1 className="text-2xl font-bold text-slate-900">Businesses</h1>
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Businesses</h1>
+          <p className="mt-1 text-sm text-slate-500">Manage access and subscriptions for every business.</p>
+        </div>
+        <Button type="button" size="icon" className="h-11 w-11 rounded-full bg-indigo-600 text-white shadow-lg shadow-indigo-600/25 hover:bg-indigo-700" onClick={() => { setCreateError(null); setCreateOpen(true); }} aria-label="Add business">
+          <Plus className="h-5 w-5" />
+        </Button>
+      </div>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="mb-4 font-semibold text-slate-900">Create business</h2>
-        <form onSubmit={createBusiness} className="flex flex-wrap gap-4">
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+          <DialogHeader>
+            <DialogTitle className="text-slate-900">Create business</DialogTitle>
+            <DialogDescription>Set up the business login and its first subscription.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={createBusiness} className="mt-2 space-y-4">
           {createError && <p className="w-full text-sm text-rose-600" role="alert">{createError}</p>}
-          <div className="min-w-[200px] flex-1 space-y-2">
+          <div className="space-y-2">
             <Label htmlFor="bizName" className="text-slate-700">Business name</Label>
             <Input id="bizName" required value={businessName} onChange={(e) => setBusinessName(e.target.value)} className="border-slate-300 bg-white text-slate-900" />
           </div>
-          <div className="min-w-[200px] flex-1 space-y-2">
+          <div className="space-y-2">
             <Label htmlFor="bizPass" className="text-slate-700">Initial password</Label>
             <Input id="bizPass" type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} className="border-slate-300 bg-white text-slate-900" />
           </div>
-          <div className="min-w-[160px] flex-1 space-y-2">
+          <div className="space-y-2">
             <Label htmlFor="newSubscription" className="text-slate-700">Subscription</Label>
             <select id="newSubscription" value={newSubscription} onChange={(e) => setNewSubscription(e.target.value as SubscriptionChoice)} className="flex h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200">
               <option value="1">1 month</option>
@@ -138,16 +154,17 @@ export default function AdminDashboardPage() {
             </select>
           </div>
           {newSubscription === "custom" && (
-            <div className="min-w-[175px] flex-1 space-y-2">
+            <div className="space-y-2">
               <Label htmlFor="newCustomDate" className="text-slate-700">Ends on</Label>
               <Input id="newCustomDate" type="date" required value={newCustomDate} onChange={(e) => setNewCustomDate(e.target.value)} className="border-slate-300 bg-white text-slate-900" />
             </div>
           )}
-          <div className="flex items-end">
-            <Button type="submit" disabled={creating} className="bg-indigo-600 text-white hover:bg-indigo-700">{creating ? "Creating…" : "Create"}</Button>
+          <div className="flex justify-end pt-2">
+            <Button type="submit" disabled={creating} className="bg-indigo-600 text-white hover:bg-indigo-700">{creating ? "Creating…" : "Create business"}</Button>
           </div>
-        </form>
-      </section>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <section>
         <div className="mb-4">

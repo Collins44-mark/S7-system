@@ -42,6 +42,9 @@ export class AdminService {
         uniqueCode,
         passwordHash,
         subscriptionExpiresAt,
+        ownerName: dto.ownerName?.trim() || undefined,
+        phone: dto.phone?.trim() || undefined,
+        address: dto.address?.trim() || undefined,
       });
     } catch {
       throw new BadRequestException('Could not create business (try again)');
@@ -72,11 +75,23 @@ export class AdminService {
 
     const data: {
       name?: string;
+      ownerName?: string | null;
+      phone?: string | null;
+      address?: string | null;
       isActive?: boolean;
       subscriptionExpiresAt?: Date;
     } = {};
     if (dto.name !== undefined) {
       data.name = dto.name.trim();
+    }
+    if (dto.ownerName !== undefined) {
+      data.ownerName = dto.ownerName.trim() || null;
+    }
+    if (dto.phone !== undefined) {
+      data.phone = dto.phone.trim() || null;
+    }
+    if (dto.address !== undefined) {
+      data.address = dto.address.trim() || null;
     }
     if (dto.isActive !== undefined) {
       data.isActive = dto.isActive;

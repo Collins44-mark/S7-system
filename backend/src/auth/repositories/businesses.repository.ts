@@ -43,7 +43,14 @@ export class BusinessesRepository {
 
   updateById(
     id: string,
-    data: { name?: string; isActive?: boolean; subscriptionExpiresAt?: Date },
+    data: {
+      name?: string;
+      ownerName?: string | null;
+      phone?: string | null;
+      address?: string | null;
+      isActive?: boolean;
+      subscriptionExpiresAt?: Date;
+    },
   ) {
     return this.prisma.business.update({
       where: { id },
@@ -53,6 +60,9 @@ export class BusinessesRepository {
         name: true,
         uniqueCode: true,
         isActive: true,
+        ownerName: true,
+        phone: true,
+        address: true,
         subscriptionExpiresAt: true,
         createdAt: true,
       },
@@ -97,6 +107,9 @@ export class BusinessesRepository {
         id: true,
         uniqueCode: true,
         isActive: true,
+        ownerName: true,
+        phone: true,
+        address: true,
         subscriptionExpiresAt: true,
       },
     });
@@ -110,6 +123,9 @@ export class BusinessesRepository {
         name: true,
         uniqueCode: true,
         isActive: true,
+        ownerName: true,
+        phone: true,
+        address: true,
         subscriptionExpiresAt: true,
         createdAt: true,
       },
@@ -121,6 +137,9 @@ export class BusinessesRepository {
     uniqueCode: string;
     passwordHash: string;
     subscriptionExpiresAt?: Date;
+    ownerName?: string;
+    phone?: string;
+    address?: string;
   }) {
     return this.prisma.business.create({
       data,
@@ -129,6 +148,9 @@ export class BusinessesRepository {
         name: true,
         uniqueCode: true,
         isActive: true,
+        ownerName: true,
+        phone: true,
+        address: true,
         subscriptionExpiresAt: true,
         createdAt: true,
       },

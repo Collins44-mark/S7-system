@@ -21,6 +21,21 @@ export class UpdateBusinessDto {
   @MaxLength(200)
   name?: string;
 
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  ownerName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  phone?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(400)
+  address?: string;
+
   /** Extends the subscription from its current expiry, or from today when expired. */
   @IsOptional()
   @IsInt()
