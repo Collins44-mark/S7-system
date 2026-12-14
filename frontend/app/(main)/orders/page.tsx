@@ -361,9 +361,9 @@ export default function OrdersPage() {
           {t("orders.new")}
         </Button>
       </div>
-      <div className="glass flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl p-4">
-        <div className="flex items-center gap-2">
-          <Label className="shrink-0 text-xs font-medium text-slate-600">
+      <div className="glass grid grid-cols-2 gap-3 rounded-2xl p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <Label className="text-xs font-medium text-slate-600">
             {t("orders.filter.date")}
           </Label>
           <Select
@@ -382,7 +382,7 @@ export default function OrdersPage() {
             }}
           >
             <SelectTrigger
-              className="h-9 w-[9.5rem] rounded-xl"
+              className="h-9 w-full min-w-0 rounded-xl"
               aria-label={t("orders.filter.date")}
             >
               <SelectValue>
@@ -413,32 +413,32 @@ export default function OrdersPage() {
         </div>
         {datePreset === "custom" && (
           <>
-            <div className="flex items-center gap-2">
-              <Label className="shrink-0 text-xs font-medium text-slate-600">
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <Label className="text-xs font-medium text-slate-600">
                 {t("orders.filter.from")}
               </Label>
               <Input
                 type="date"
                 value={dateFrom}
                 onChange={(e) => setDateFrom(e.target.value)}
-                className="h-9 w-[9.5rem] rounded-xl"
+                className="h-9 w-full min-w-0 rounded-xl"
               />
             </div>
-            <div className="flex items-center gap-2">
-              <Label className="shrink-0 text-xs font-medium text-slate-600">
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <Label className="text-xs font-medium text-slate-600">
                 {t("orders.filter.to")}
               </Label>
               <Input
                 type="date"
                 value={dateTo}
                 onChange={(e) => setDateTo(e.target.value)}
-                className="h-9 w-[9.5rem] rounded-xl"
+                className="h-9 w-full min-w-0 rounded-xl"
               />
             </div>
           </>
         )}
-        <div className="flex items-center gap-2">
-          <Label className="shrink-0 text-xs font-medium text-slate-600">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <Label className="text-xs font-medium text-slate-600">
             {t("orders.filter.customer")}
           </Label>
           <Select
@@ -448,7 +448,7 @@ export default function OrdersPage() {
             }}
           >
             <SelectTrigger
-              className="h-9 w-[9.5rem] rounded-xl"
+              className="h-9 w-full min-w-0 rounded-xl"
               aria-label={t("orders.filter.customer")}
             >
               <SelectValue>
@@ -467,8 +467,8 @@ export default function OrdersPage() {
             </SelectContent>
           </Select>
         </div>
-        <div className="flex items-center gap-2">
-          <Label className="shrink-0 text-xs font-medium text-slate-600">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <Label className="text-xs font-medium text-slate-600">
             {t("orders.filter.method")}
           </Label>
           <Select
@@ -478,7 +478,7 @@ export default function OrdersPage() {
             }}
           >
             <SelectTrigger
-              className="h-9 w-[9.5rem] rounded-xl"
+              className="h-9 w-full min-w-0 rounded-xl"
               aria-label={t("orders.filter.method")}
             >
               <SelectValue>
@@ -497,8 +497,8 @@ export default function OrdersPage() {
             </SelectContent>
           </Select>
         </div>
-        <div className="flex items-center gap-2">
-          <Label className="shrink-0 text-xs font-medium text-slate-600">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <Label className="text-xs font-medium text-slate-600">
             {t("orders.filter.status")}
           </Label>
           <Select
@@ -508,7 +508,7 @@ export default function OrdersPage() {
             }}
           >
             <SelectTrigger
-              className="h-9 w-[9.5rem] rounded-xl"
+              className="h-9 w-full min-w-0 rounded-xl"
               aria-label={t("orders.filter.status")}
             >
               <SelectValue>
