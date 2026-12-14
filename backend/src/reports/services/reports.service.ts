@@ -29,23 +29,39 @@ export class ReportsService {
       }
     }
 
-    const profitAgg = await this.reports.aggregateProfitAllTime(businessPk);
-    const discountAgg = await this.reports.aggregateDiscount({
+    const today = this.reports.rangeForPeriod('daily');
+    const requestedStart = from ? new Date(from) : null;
+    const requestedEnd = to ? new Date(to) : null;
+    const hasDateRange =
+      requestedStart != null &&
+      requestedEnd != null &&
+      !Number.isNaN(requestedStart.getTime()) &&
+      !Number.isNaN(requestedEnd.getTime());
+
+    const orderWhere: Prisma.OrderWhereInput = {
       businessId: businessPk,
       status: { not: OrderStatus.CANCELLED },
-    });
-    const expenseAgg = await this.reports.aggregateExpensesAllTime(businessPk);
+      ...(hasDateRange
+        ? { createdAt: { gte: requestedStart, lte: requestedEnd } }
+        : {}),
+    };
+    const [profitAgg, discountAgg, expenseAgg] = await Promise.all([
+      this.reports.aggregateOrderItemsForOrders(orderWhere),
+      this.reports.aggregateDiscount(orderWhere),
+      this.reports.aggregateExpenses(
+        businessPk,
+        hasDateRange ? requestedStart : undefined,
+        hasDateRange ? requestedEnd : undefined,
+      ),
+    ]);
 
-    const today = this.reports.rangeForPeriod('daily');
-    const start = from ? new Date(from) : today.start;
-    const end = to ? new Date(to) : today.end;
-    const dayStart = Number.isNaN(start.getTime()) ? today.start : start;
-    const dayEnd = Number.isNaN(end.getTime()) ? today.end : end;
+    // The date filter controls the financial summary only. Recent orders keep
+    // their existing "today" behaviour, and stock figures are always current.
     const recentOrders = await this.reports.findRecentOrders(
       businessPk,
       4,
-      dayStart,
-      dayEnd,
+      today.start,
+      today.end,
     );
 
     return {

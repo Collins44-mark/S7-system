@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { money } from "@/lib/format";
@@ -9,6 +9,13 @@ import { ErrorBanner } from "@/components/error-banner";
 import { PageLoading } from "@/components/page-loading";
 import { EmptyState } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useI18n } from "@/lib/i18n-context";
 import { useSearch } from "@/lib/search-context";
 import { useAuthStore } from "@/lib/auth-store";
@@ -45,7 +52,38 @@ type DashboardRes = {
   }[];
 };
 
+type DashboardDateRange = "all" | "today" | "week" | "month" | "year";
+
 const SUMMARY_CARD = "glass dash-sky-card card-hover rounded-2xl";
+
+function dashboardDateBounds(range: DashboardDateRange, referenceDay: string) {
+  if (range === "all") return null;
+
+  const now = new Date(referenceDay);
+  const start = new Date(now);
+  const end = new Date(now);
+  if (range === "today") {
+    start.setHours(0, 0, 0, 0);
+    end.setHours(23, 59, 59, 999);
+  } else if (range === "week") {
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+    end.setTime(start.getTime());
+    end.setDate(end.getDate() + 6);
+    end.setHours(23, 59, 59, 999);
+  } else if (range === "month") {
+    start.setDate(1);
+    start.setHours(0, 0, 0, 0);
+    end.setMonth(end.getMonth() + 1, 0);
+    end.setHours(23, 59, 59, 999);
+  } else {
+    start.setMonth(0, 1);
+    start.setHours(0, 0, 0, 0);
+    end.setMonth(11, 31);
+    end.setHours(23, 59, 59, 999);
+  }
+  return { start, end };
+}
 
 function WeatherChip({
   weather,
@@ -90,22 +128,28 @@ export default function DashboardPage() {
   const userName =
     session?.role === "BUSINESS" ? (session.ownerName?.trim() ?? "") : "";
   const { now, timeZone, hour, weather, dark } = useBusinessWeather();
+  const [dateRange, setDateRange] = useState<DashboardDateRange>("all");
   const titleClass =
     "text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.55)]";
   const mutedClass =
     "text-white/95 drop-shadow-[0_1px_8px_rgba(0,0,0,0.5)]";
   const dateLocale = locale === "sw" ? "sw" : "en-GB";
   const dayKey = now.toDateString();
+  const dateBounds = useMemo(
+    () => dashboardDateBounds(dateRange, dayKey),
+    [dateRange, dayKey],
+  );
   const load = useCallback(async (): Promise<DashboardRes> => {
-    const start = new Date();
-    start.setHours(0, 0, 0, 0);
-    const end = new Date();
-    end.setHours(23, 59, 59, 999);
     const d = await api.get<DashboardRes>("/reports/dashboard", {
-      params: { from: start.toISOString(), to: end.toISOString() },
+      params: dateBounds
+        ? {
+            from: dateBounds.start.toISOString(),
+            to: dateBounds.end.toISOString(),
+          }
+        : undefined,
     });
     return d.data;
-  }, [dayKey]);
+  }, [dateBounds]);
 
   const { data, error, loading, refetch } = useAsyncData(load, [load]);
 
@@ -172,6 +216,38 @@ export default function DashboardPage() {
           <>
             {error && <ErrorBanner message={error} onRetry={() => refetch()} />}
             {heading}
+            <div className="flex justify-end">
+              <div className="glass flex items-center gap-3 rounded-2xl px-4 py-3">
+                <span className="text-xs font-medium text-slate-600">
+                  {t("orders.filter.date")}
+                </span>
+                <Select
+                  value={dateRange}
+                  onValueChange={(value) => {
+                    if (
+                      value === "all" ||
+                      value === "today" ||
+                      value === "week" ||
+                      value === "month" ||
+                      value === "year"
+                    ) {
+                      setDateRange(value);
+                    }
+                  }}
+                >
+                  <SelectTrigger className="h-9 w-36 rounded-xl" aria-label={t("orders.filter.date")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t("orders.filter.all")}</SelectItem>
+                    <SelectItem value="today">{t("orders.filter.today")}</SelectItem>
+                    <SelectItem value="week">{t("orders.filter.week")}</SelectItem>
+                    <SelectItem value="month">{t("orders.filter.month")}</SelectItem>
+                    <SelectItem value="year">{t("orders.filter.year")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
             <div className="mt-8 grid grid-cols-2 gap-4 sm:mt-10 lg:grid-cols-4 lg:gap-5">
               <div className={`${SUMMARY_CARD} p-4 sm:p-5`}>
                 <div className="mb-3 flex items-center justify-between gap-2">

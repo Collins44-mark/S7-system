@@ -32,9 +32,13 @@ export class ReportsRepository {
     });
   }
 
-  aggregateExpensesAllTime(businessId: string) {
+  aggregateExpenses(businessId: string, start?: Date, end?: Date) {
+    const where: Prisma.ExpenseWhereInput = { businessId };
+    if (start && end) {
+      where.spentAt = { gte: start, lte: end };
+    }
     return this.prisma.expense.aggregate({
-      where: { businessId },
+      where,
       _sum: { amount: true },
     });
   }
@@ -43,18 +47,6 @@ export class ReportsRepository {
     return this.prisma.order.aggregate({
       where: orderWhere,
       _sum: { discount: true },
-    });
-  }
-
-  aggregateProfitAllTime(businessId: string) {
-    return this.prisma.orderItem.aggregate({
-      where: {
-        order: {
-          businessId,
-          status: { not: OrderStatus.CANCELLED },
-        },
-      },
-      _sum: { lineProfit: true },
     });
   }
 
