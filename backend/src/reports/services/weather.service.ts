@@ -71,7 +71,26 @@ export class WeatherService {
   }
 
   private async resolvePlace(address: string): Promise<Place> {
-    if (!address) return DAR_ES_SALAAM;
+    const parts = address
+      .split(/[,|\n]/)
+      .map((part) => part.replace(/\s+/g, ' ').trim())
+      .filter((part) => part.length > 1);
+    const candidates = [...parts].reverse();
+    if (!candidates.some((part) => part.toLowerCase() === address.toLowerCase())) {
+      candidates.push(address);
+    }
+    const seen = new Set<string>();
+    for (const candidate of candidates) {
+      const key = candidate.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const place = await this.searchPlace(candidate);
+      if (place) return place;
+    }
+    throw new Error('place not found');
+  }
+
+  private async searchPlace(address: string): Promise<Place | null> {
     const query = /tanzania/i.test(address) ? address : `${address}, Tanzania`;
     const url = new URL('https://geocoding-api.open-meteo.com/v1/search');
     url.searchParams.set('name', query);
@@ -92,7 +111,7 @@ export class WeatherService {
     const results = data.results ?? [];
     const match =
       results.find((row) => row.country_code === 'TZ') ?? results[0] ?? null;
-    if (!match) throw new Error('place not found');
+    if (!match) return null;
     return {
       name: match.name,
       latitude: match.latitude,

@@ -101,10 +101,10 @@ function WeatherChip({
     : `${weather.locationName}, Tanzania`;
 
   return (
-    <div className="dash-weather flex items-center gap-3 rounded-2xl p-4 sm:p-5">
-      <Icon className="h-7 w-7 shrink-0 text-white" strokeWidth={1.75} />
+    <div className="dash-weather flex min-w-0 items-center gap-2.5 rounded-2xl p-3.5 sm:gap-3 sm:p-4 lg:p-5">
+      <Icon className="h-6 w-6 shrink-0 text-white sm:h-7 sm:w-7" strokeWidth={1.75} />
       <div className="min-w-0 text-left">
-        <p className="text-lg font-semibold leading-none text-white">
+        <p className="text-base font-semibold leading-none text-white sm:text-lg">
           {Math.round(weather.temperatureC)}°C
         </p>
         <p className="mt-1 truncate text-xs text-white/80">{place}</p>
@@ -160,20 +160,21 @@ export default function DashboardPage() {
   }, [data, query]);
 
   const dash = data;
+  const greeting = t(greetingKey(hour));
 
   const heading = (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0 sm:max-w-[60%]">
         <p className={`text-3xl font-bold leading-none tracking-tight sm:text-4xl ${titleClass}`}>
-          {t(greetingKey(hour))}
+          {greeting}
           {userName ? <span className="dash-greeting-name"> {userName}</span> : null}
         </p>
         <p className={`mt-3 max-w-xl text-sm leading-6 sm:text-base ${mutedClass}`}>
           {t("dashboard.subtitle")}
         </p>
       </div>
-      <div className="flex flex-col items-end gap-3">
-        <div className={`text-right text-sm leading-5 ${mutedClass}`}>
+      <div className="flex min-w-0 max-w-full items-center justify-end gap-2 self-end sm:gap-3 sm:self-start">
+        <div className={`shrink-0 text-right text-xs leading-4 whitespace-nowrap sm:text-sm sm:leading-5 ${mutedClass}`}>
           <p>{now.toLocaleDateString(dateLocale, { weekday: "long", timeZone })}</p>
           <p>
             {now.toLocaleDateString(dateLocale, {
@@ -186,7 +187,7 @@ export default function DashboardPage() {
         </div>
         {weather ? <WeatherChip weather={weather} night={dark} /> : null}
         {weatherMissing ? (
-          <Link href="/settings" className={`max-w-56 text-right text-xs underline ${mutedClass}`}>
+          <Link href="/settings" className={`max-w-40 text-right text-xs underline ${mutedClass}`}>
             {t("dashboard.weatherMissing")}
           </Link>
         ) : null}
