@@ -65,6 +65,12 @@ model Business {
   logoDataUrl String?  @db.Text
   /** Optional note: e.g. printer IP:9100 for staff reference (browser cannot open raw TCP). */
   receiptPrinterAddress String?
+  /** Dashboard hero follows the clock and the business weather. */
+  dashboardDynamicBackground Boolean @default(true)
+  /** Rain, snow, clouds and lightning over the hero. */
+  dashboardWeatherEffects Boolean @default(true)
+  /** Christmas scenery during the seasonal window. */
+  dashboardSeasonalTheme Boolean @default(true)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

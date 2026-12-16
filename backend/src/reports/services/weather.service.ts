@@ -11,6 +11,7 @@ const DAR_ES_SALAAM = {
 export type WeatherCondition = 'clear' | 'cloudy' | 'fog' | 'rain' | 'storm';
 
 export type BusinessWeather = {
+  available: true;
   locationName: string;
   timezone: string;
   temperatureC: number;
@@ -21,6 +22,12 @@ export type BusinessWeather = {
   sunrise: string | null;
   sunset: string | null;
   observedAt: string;
+};
+
+export type WeatherUnavailable = {
+  available: false;
+  locationName: '';
+  timezone: string;
 };
 
 type Place = {
@@ -39,12 +46,15 @@ const cache = new Map<string, CacheEntry>();
 export class WeatherService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async forBusiness(businessId: string): Promise<BusinessWeather> {
+  async forBusiness(businessId: string): Promise<BusinessWeather | WeatherUnavailable> {
     const business = await this.prisma.business.findUnique({
       where: { id: businessId },
       select: { address: true },
     });
     const address = business?.address?.trim() ?? '';
+    if (!address) {
+      return { available: false, locationName: '', timezone: DAR_ES_SALAAM.timezone };
+    }
     const key = `${businessId}:${address}`;
     const hit = cache.get(key);
     if (hit && hit.expires > Date.now()) return hit.value;
@@ -69,7 +79,7 @@ export class WeatherService {
     url.searchParams.set('language', 'en');
     url.searchParams.set('format', 'json');
     const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
-    if (!res.ok) return DAR_ES_SALAAM;
+    if (!res.ok) throw new Error('geocode failed');
     const data = (await res.json()) as {
       results?: {
         name: string;
@@ -80,8 +90,9 @@ export class WeatherService {
       }[];
     };
     const results = data.results ?? [];
-    const match = results.find((row) => row.country_code === 'TZ') ?? null;
-    if (!match) return DAR_ES_SALAAM;
+    const match =
+      results.find((row) => row.country_code === 'TZ') ?? results[0] ?? null;
+    if (!match) throw new Error('place not found');
     return {
       name: match.name,
       latitude: match.latitude,
@@ -123,6 +134,7 @@ export class WeatherService {
       throw new Error('weather payload missing');
     }
     return {
+      available: true,
       locationName: place.name,
       timezone: data.timezone || place.timezone,
       temperatureC: current.temperature_2m,

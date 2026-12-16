@@ -72,4 +72,19 @@ export class UpdateMeDto {
   @Type(() => Boolean)
   @IsBoolean()
   printReceiptAfterSale?: boolean;
+
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
+  dashboardDynamicBackground?: boolean;
+
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
+  dashboardWeatherEffects?: boolean;
+
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
+  dashboardSeasonalTheme?: boolean;
 }

@@ -116,6 +116,9 @@ export class AuthService {
       logoDataUrl?: string | null;
       receiptPaperWidthMm?: number | null;
       printReceiptAfterSale?: boolean;
+      dashboardDynamicBackground?: boolean;
+      dashboardWeatherEffects?: boolean;
+      dashboardSeasonalTheme?: boolean;
     } = {};
     if (body.name !== undefined) data.name = body.name;
     if (body.ownerName !== undefined) data.ownerName = body.ownerName.trim() || null;
@@ -140,6 +143,15 @@ export class AuthService {
     }
     if (body.printReceiptAfterSale !== undefined) {
       data.printReceiptAfterSale = body.printReceiptAfterSale;
+    }
+    if (body.dashboardDynamicBackground !== undefined) {
+      data.dashboardDynamicBackground = body.dashboardDynamicBackground;
+    }
+    if (body.dashboardWeatherEffects !== undefined) {
+      data.dashboardWeatherEffects = body.dashboardWeatherEffects;
+    }
+    if (body.dashboardSeasonalTheme !== undefined) {
+      data.dashboardSeasonalTheme = body.dashboardSeasonalTheme;
     }
     return this.businesses.updatePublicProfile(user.sub, data);
   }

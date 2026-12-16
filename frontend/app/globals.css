@@ -193,8 +193,38 @@
     box-shadow: 0 12px 32px rgba(15, 23, 42, 0.1);
   }
 
+  .dash-kpi {
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.62);
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+  }
+
+  .dash-greeting-name {
+    color: #f5c16c;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  }
+
+  .dash-xmas-scene {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: auto;
+    max-width: none;
+    transform: translateY(calc(-36px - 22%));
+  }
+
+  @media (max-width: 700px) {
+    .dash-xmas-scene {
+      left: -18%;
+      width: 148%;
+      transform: translateY(calc(-48px - 22%));
+    }
+  }
+
   .dash-orders {
-    background: rgba(255, 255, 255, 0.8);
+    background: #fff;
     border: 1px solid rgba(255, 255, 255, 0.86);
     box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
   }
@@ -206,25 +236,243 @@
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
   }
 
+  .dash-snow,
+  .dash-rain,
+  .dash-clouds,
+  .dash-stars,
+  .dash-lightning {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 68%;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .dash-xmas {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 38%;
+    overflow: hidden;
+    mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
+  }
+  .dash-xmas-sky {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 78% 18%, rgba(255, 244, 214, 0.55), transparent 16%),
+      linear-gradient(180deg, #07111f 0%, #12284a 46%, #1d3d62 72%, #dbe7f2 100%);
+  }
+  .dash-xmas-moon {
+    position: absolute;
+    top: 10%;
+    right: 18%;
+    width: 54px;
+    height: 54px;
+    border-radius: 999px;
+    background: #f8f3d8;
+    box-shadow: 0 0 24px rgba(248, 243, 216, 0.7);
+  }
+  .dash-xmas-ground {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 28%;
+    background: linear-gradient(180deg, transparent, #e8f1f8 40%, #f7fbff);
+  }
+  .dash-xmas-tree {
+    position: absolute;
+    bottom: 34%;
+    width: 0;
+    height: 0;
+    border-left: 28px solid transparent;
+    border-right: 28px solid transparent;
+    border-bottom: 78px solid #14532d;
+    filter: drop-shadow(0 8px 8px rgba(0, 0, 0, 0.25));
+  }
+  .dash-xmas-tree::after {
+    content: "";
+    position: absolute;
+    left: -16px;
+    top: 34px;
+    border-left: 16px solid transparent;
+    border-right: 16px solid transparent;
+    border-bottom: 28px solid #166534;
+  }
+  .dash-xmas-tree-left { left: 54%; bottom: 52%; }
+  .dash-xmas-tree-mid { left: 62%; bottom: 56%; transform: scale(0.7); transform-origin: bottom center; }
+  .dash-xmas-cabin {
+    position: absolute;
+    right: 28%;
+    bottom: 32%;
+    width: 150px;
+    height: 78px;
+    border-radius: 8px 8px 0 0;
+    background: linear-gradient(180deg, #7c2d12, #431407);
+    box-shadow: 0 10px 18px rgba(0, 0, 0, 0.28);
+  }
+  .dash-xmas-cabin::before {
+    content: "";
+    position: absolute;
+    left: -16px;
+    right: -16px;
+    top: -34px;
+    height: 0;
+    border-left: 91px solid transparent;
+    border-right: 91px solid transparent;
+    border-bottom: 36px solid #f8fafc;
+  }
+  .dash-xmas-photo-sign {
+    position: absolute;
+    left: 78%;
+    top: 34%;
+    width: 9%;
+    transform: translate(-50%, -50%);
+    overflow: hidden;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: clamp(10px, 0.85vw, 14px);
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: #4a2c1a;
+  }
+
+  .dash-xmas-sign {
+    position: absolute;
+    left: 50%;
+    top: 16px;
+    max-width: 124px;
+    transform: translateX(-50%);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #fef3c7;
+  }
+  .dash-xmas-santa {
+    position: absolute;
+    right: 38%;
+    bottom: 30%;
+    width: 92px;
+    height: 116px;
+  }
+  .dash-clouds::before,
+  .dash-clouds::after {
+    content: "";
+    position: absolute;
+    top: 18%;
+    width: 180px;
+    height: 48px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.28);
+    filter: blur(2px);
+    animation: dash-cloud 48s linear infinite;
+  }
+  .dash-clouds::before { left: -10%; }
+  .dash-clouds::after { left: 40%; animation-delay: -20s; }
+  .dash-stars {
+    background-image:
+      radial-gradient(circle, #fff 1px, transparent 1.5px),
+      radial-gradient(circle, #fff 1px, transparent 1.5px);
+    background-size: 120px 80px, 90px 110px;
+    background-position: 10px 20px, 40px 50px;
+    opacity: 0.7;
+    animation: dash-twinkle 4.5s ease-in-out infinite;
+  }
+  .dash-rain {
+    background-image: linear-gradient(180deg, rgba(255,255,255,0.0), rgba(255,255,255,0.55));
+    background-size: 2px 14px;
+    opacity: 0.35;
+    animation: dash-rain-fall 0.7s linear infinite;
+    mask-image: linear-gradient(180deg, #000 0%, transparent 100%);
+  }
+  .dash-lightning {
+    background: rgba(255, 255, 255, 0.0);
+    animation: dash-flash 9s ease-in-out infinite;
+  }
+  @keyframes dash-cloud {
+    from { transform: translateX(0); }
+    to { transform: translateX(46vw); }
+  }
+  @keyframes dash-twinkle {
+    50% { opacity: 0.35; }
+  }
+  @keyframes dash-rain-fall {
+    from { background-position: 0 0; }
+    to { background-position: 0 14px; }
+  }
+  @keyframes dash-flash {
+    0%, 86%, 100% { background: transparent; }
+    88% { background: rgba(255, 255, 255, 0.16); }
+    90% { background: transparent; }
+    92% { background: rgba(255, 255, 255, 0.1); }
+  }
+
+  .dash-snow {
+    z-index: 2;
+  }
+  .dash-snowflake {
+    position: absolute;
+    top: -8%;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow:
+      0 0 0 1px rgba(148, 163, 184, 0.28),
+      0 0 8px rgba(255, 255, 255, 0.85);
+    animation: dash-snow-fall linear infinite;
+    will-change: transform;
+  }
+  .dash-snowflake-glyph {
+    width: auto;
+    height: auto;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: #fff;
+    line-height: 1;
+    text-shadow: 0 1px 2px rgba(15, 23, 42, 0.35);
+  }
+  @keyframes dash-snow-fall {
+    0% {
+      transform: translate3d(0, -12px, 0);
+    }
+    100% {
+      transform: translate3d(var(--drift), 72vh, 0);
+    }
+  }
+
   .dash-photo-scrim {
     position: absolute;
     inset: 0;
     background: linear-gradient(
       180deg,
-      rgba(15, 23, 42, 0.22) 0%,
-      rgba(15, 23, 42, 0.04) 12%,
-      rgba(244, 246, 251, 0) 22%,
-      rgba(244, 246, 251, 0.38) 36%,
-      rgba(244, 246, 251, 0.62) 48%,
-      rgba(244, 246, 251, 0.78) 62%,
-      #f4f6fb 74%,
+      rgba(15, 23, 42, 0.18) 0%,
+      rgba(15, 23, 42, 0.05) 16%,
+      rgba(244, 246, 251, 0) 34%,
+      rgba(244, 246, 251, 0.2) 42%,
+      rgba(246, 247, 251, 0.72) 54%,
+      #f6f7fb 64%,
       #f6f7fb 100%
     );
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .animate-in-page {
+    .animate-in-page,
+    .dash-snowflake {
       animation: none;
+    }
+    .dash-snow,
+    .dash-rain,
+    .dash-clouds,
+    .dash-stars,
+    .dash-lightning {
+      display: none;
     }
   }
 }

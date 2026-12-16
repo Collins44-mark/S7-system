@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { money } from "@/lib/format";
@@ -9,16 +9,10 @@ import { ErrorBanner } from "@/components/error-banner";
 import { PageLoading } from "@/components/page-loading";
 import { EmptyState } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { useI18n } from "@/lib/i18n-context";
 import { useSearch } from "@/lib/search-context";
 import { useAuthStore } from "@/lib/auth-store";
+import { useDashboardRange, type DashboardDateRange } from "@/lib/dashboard-range";
 import { useBusinessWeather } from "@/lib/business-weather";
 import { greetingKey, type WeatherReport } from "@/lib/weather-scene";
 import {
@@ -52,9 +46,7 @@ type DashboardRes = {
   }[];
 };
 
-type DashboardDateRange = "all" | "today" | "week" | "month" | "year";
-
-const SUMMARY_CARD = "glass dash-sky-card card-hover rounded-2xl";
+const SUMMARY_CARD = "dash-kpi card-hover rounded-2xl";
 
 function dashboardDateBounds(range: DashboardDateRange, referenceDay: string) {
   if (range === "all") return null;
@@ -109,7 +101,7 @@ function WeatherChip({
     : `${weather.locationName}, Tanzania`;
 
   return (
-    <div className="dash-weather flex items-center gap-3 rounded-2xl px-3.5 py-2.5">
+    <div className="dash-weather flex items-center gap-3 rounded-2xl p-4 sm:p-5">
       <Icon className="h-7 w-7 shrink-0 text-white" strokeWidth={1.75} />
       <div className="min-w-0 text-left">
         <p className="text-lg font-semibold leading-none text-white">
@@ -127,8 +119,9 @@ export default function DashboardPage() {
   const session = useAuthStore((s) => s.session);
   const userName =
     session?.role === "BUSINESS" ? (session.ownerName?.trim() ?? "") : "";
-  const { now, timeZone, hour, weather, dark } = useBusinessWeather();
-  const [dateRange, setDateRange] = useState<DashboardDateRange>("all");
+  const { now, timeZone, hour, weather, dark, weatherMissing } =
+    useBusinessWeather();
+  const { dateRange } = useDashboardRange();
   const titleClass =
     "text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.55)]";
   const mutedClass =
@@ -171,14 +164,10 @@ export default function DashboardPage() {
   const heading = (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0 sm:max-w-[60%]">
-        <p className={`text-base font-medium leading-6 sm:text-lg ${mutedClass}`}>
+        <p className={`text-3xl font-bold leading-none tracking-tight sm:text-4xl ${titleClass}`}>
           {t(greetingKey(hour))}
+          {userName ? <span className="dash-greeting-name"> {userName}</span> : null}
         </p>
-        {userName ? (
-          <p className={`mt-1 text-3xl font-bold leading-none tracking-tight sm:text-4xl ${titleClass}`}>
-            {userName}
-          </p>
-        ) : null}
         <p className={`mt-3 max-w-xl text-sm leading-6 sm:text-base ${mutedClass}`}>
           {t("dashboard.subtitle")}
         </p>
@@ -196,6 +185,11 @@ export default function DashboardPage() {
           </p>
         </div>
         {weather ? <WeatherChip weather={weather} night={dark} /> : null}
+        {weatherMissing ? (
+          <Link href="/settings" className={`max-w-56 text-right text-xs underline ${mutedClass}`}>
+            {t("dashboard.weatherMissing")}
+          </Link>
+        ) : null}
       </div>
     </div>
   );
@@ -216,45 +210,13 @@ export default function DashboardPage() {
           <>
             {error && <ErrorBanner message={error} onRetry={() => refetch()} />}
             {heading}
-            <div className="flex justify-end">
-              <div className="glass flex items-center gap-3 rounded-2xl px-4 py-3">
-                <span className="text-xs font-medium text-slate-600">
-                  {t("orders.filter.date")}
-                </span>
-                <Select
-                  value={dateRange}
-                  onValueChange={(value) => {
-                    if (
-                      value === "all" ||
-                      value === "today" ||
-                      value === "week" ||
-                      value === "month" ||
-                      value === "year"
-                    ) {
-                      setDateRange(value);
-                    }
-                  }}
-                >
-                  <SelectTrigger className="h-9 w-36 rounded-xl" aria-label={t("orders.filter.date")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{t("orders.filter.all")}</SelectItem>
-                    <SelectItem value="today">{t("orders.filter.today")}</SelectItem>
-                    <SelectItem value="week">{t("orders.filter.week")}</SelectItem>
-                    <SelectItem value="month">{t("orders.filter.month")}</SelectItem>
-                    <SelectItem value="year">{t("orders.filter.year")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="mt-8 grid grid-cols-2 gap-4 sm:mt-10 lg:grid-cols-4 lg:gap-5">
-              <div className={`${SUMMARY_CARD} p-4 sm:p-5`}>
-                <div className="mb-3 flex items-center justify-between gap-2">
+            <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-7 lg:grid-cols-4 lg:gap-4">
+              <div className={`${SUMMARY_CARD} px-3.5 py-2.5 sm:px-4`}>
+                <div className="mb-1 flex items-center justify-between gap-2">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-700">
                     {t("dashboard.expenses")}
                   </span>
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-100">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-red-100">
                     <Wallet className="h-4 w-4 text-red-600" />
                   </div>
                 </div>
@@ -262,23 +224,23 @@ export default function DashboardPage() {
                   {money(dash.expensesTotal ?? 0)}
                 </p>
               </div>
-              <div className={`${SUMMARY_CARD} p-4 sm:p-5`}>
-                <div className="mb-3 flex items-center justify-between gap-2">
+              <div className={`${SUMMARY_CARD} px-3.5 py-2.5 sm:px-4`}>
+                <div className="mb-1 flex items-center justify-between gap-2">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-700">
                     {t("dashboard.stockValue")}
                   </span>
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-100">
                     <DollarSign className="h-4 w-4 text-indigo-600" />
                   </div>
                 </div>
                 <p className="text-2xl font-bold text-slate-800">{money(dash.stockValue)}</p>
               </div>
-              <div className={`${SUMMARY_CARD} p-4 sm:p-5`}>
-                <div className="mb-3 flex items-center justify-between gap-2">
+              <div className={`${SUMMARY_CARD} px-3.5 py-2.5 sm:px-4`}>
+                <div className="mb-1 flex items-center justify-between gap-2">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-700">
                     {t("dashboard.profit")}
                   </span>
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-100">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-100">
                     <TrendingUp className="h-4 w-4 text-emerald-600" />
                   </div>
                 </div>
@@ -288,13 +250,13 @@ export default function DashboardPage() {
               </div>
               <Link
                 href="/inventory?stock=low"
-                className={`${SUMMARY_CARD} block p-4 sm:p-5`}
+                className={`${SUMMARY_CARD} block px-3.5 py-2.5 sm:px-4`}
               >
-                <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="mb-1 flex items-center justify-between gap-2">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-700">
                     {t("dashboard.lowStock")}
                   </span>
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-orange-100">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-orange-100">
                     <AlertTriangle className="h-4 w-4 text-orange-600" />
                   </div>
                 </div>

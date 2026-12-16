@@ -50,6 +50,9 @@ type Me = {
   logoDataUrl: string | null;
   receiptPaperWidthMm: number | null;
   printReceiptAfterSale: boolean;
+  dashboardDynamicBackground?: boolean;
+  dashboardWeatherEffects?: boolean;
+  dashboardSeasonalTheme?: boolean;
 };
 
 export default function SettingsPage() {
@@ -69,6 +72,9 @@ export default function SettingsPage() {
   const [logoDataUrl, setLogoDataUrl] = useState("");
   const [paperMm, setPaperMm] = useState("");
   const [printAfterSale, setPrintAfterSale] = useState(true);
+  const [dynamicBackground, setDynamicBackground] = useState(true);
+  const [weatherEffects, setWeatherEffects] = useState(true);
+  const [seasonalTheme, setSeasonalTheme] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -110,6 +116,9 @@ export default function SettingsPage() {
       profile.receiptPaperWidthMm == null ? "" : String(profile.receiptPaperWidthMm),
     );
     setPrintAfterSale(profile.printReceiptAfterSale ?? true);
+    setDynamicBackground(profile.dashboardDynamicBackground !== false);
+    setWeatherEffects(profile.dashboardWeatherEffects !== false);
+    setSeasonalTheme(profile.dashboardSeasonalTheme !== false);
   }, [profile]);
 
   useEffect(() => {
@@ -158,6 +167,9 @@ export default function SettingsPage() {
         logoDataUrl,
         receiptPaperWidthMm: width,
         printReceiptAfterSale: printAfterSale,
+        dashboardDynamicBackground: dynamicBackground,
+        dashboardWeatherEffects: weatherEffects,
+        dashboardSeasonalTheme: seasonalTheme,
       });
       setSession(token, {
         role: "BUSINESS",
@@ -334,6 +346,35 @@ export default function SettingsPage() {
           </div>
 
           <div className="border-t border-slate-200 pt-6 sm:col-span-2">
+            <h3 className="font-semibold text-slate-700">{t("settings.sceneTitle")}</h3>
+            <div className="mt-3 flex flex-col gap-2 text-sm text-slate-700">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={dynamicBackground}
+                  onChange={(e) => setDynamicBackground(e.target.checked)}
+                />
+                {t("settings.sceneDynamic")}
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={weatherEffects}
+                  onChange={(e) => setWeatherEffects(e.target.checked)}
+                />
+                {t("settings.sceneWeather")}
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={seasonalTheme}
+                  onChange={(e) => setSeasonalTheme(e.target.checked)}
+                />
+                {t("settings.sceneSeason")}
+              </label>
+            </div>
+          </div>
+          <div className="border-t border-slate-200 pt-6 sm:col-span-2">
             <h3 className="font-semibold text-slate-700">{t("settings.profile")}</h3>
           </div>
           {saveError && (
@@ -409,6 +450,7 @@ export default function SettingsPage() {
           </div>
           <div>
             <Label htmlFor="address">{t("settings.address")}</Label>
+            <p className="mt-1 text-xs text-slate-500">{t("settings.addressHint")}</p>
             <Input
               id="address"
               value={address}

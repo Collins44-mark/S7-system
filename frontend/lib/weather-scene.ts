@@ -21,6 +21,7 @@ export type WeatherReport = {
   sunrise?: string | null;
   sunset?: string | null;
   observedAt: string;
+  available?: boolean;
 };
 
 export const DEFAULT_TZ = "Africa/Dar_es_Salaam";
@@ -171,6 +172,23 @@ export function sceneFor(report: WeatherReport | null, now: Date): WeatherScene 
   if (period === "night") return cloudy ? "cloudy_night" : "clear_night";
   if (period === "morning") return cloudy ? "cloudy_morning" : "clear_morning";
   return cloudy ? "cloudy_afternoon" : "sunny_afternoon";
+}
+
+/** 1 December through 6 January in the business timezone. */
+export function isChristmasSeason(date: Date, timeZone: string) {
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone,
+      month: "numeric",
+      day: "numeric",
+    }).formatToParts(date);
+    const month = Number(parts.find((part) => part.type === "month")?.value);
+    const day = Number(parts.find((part) => part.type === "day")?.value);
+    if (!Number.isFinite(month) || !Number.isFinite(day)) return false;
+    return (month === 12 && day >= 1) || (month === 1 && day <= 6);
+  } catch {
+    return false;
+  }
 }
 
 export function greetingKey(hour: number) {

@@ -10,17 +10,24 @@ import {
 import { api } from "@/lib/api";
 import {
   DEFAULT_TZ,
+  isChristmasSeason,
   sceneFor,
   zonedHour,
   type WeatherReport,
   type WeatherScene,
 } from "@/lib/weather-scene";
 
-const WEATHER_KEY = "s7-weather-v2";
+const WEATHER_KEY = "s7-weather-v3";
 const WEATHER_FRESH_MS = 15 * 60 * 1000;
 const WEATHER_KEEP_MS = 2 * 60 * 60 * 1000;
 
 type StoredWeather = WeatherReport & { savedAt?: number };
+
+type ScenePrefs = {
+  dynamicBackground: boolean;
+  weatherEffects: boolean;
+  seasonalTheme: boolean;
+};
 
 type WeatherContextValue = {
   weather: WeatherReport | null;
@@ -29,12 +36,21 @@ type WeatherContextValue = {
   timeZone: string;
   hour: number;
   now: Date;
+  christmas: boolean;
+  weatherMissing: boolean;
+  dynamicBackground: boolean;
+  weatherEffects: boolean;
 };
 
 const WeatherContext = createContext<WeatherContextValue | null>(null);
 
 export function BusinessWeatherProvider({ children }: { children: ReactNode }) {
   const [weather, setWeather] = useState<WeatherReport | null>(null);
+  const [prefs, setPrefs] = useState<ScenePrefs>({
+    dynamicBackground: true,
+    weatherEffects: true,
+    seasonalTheme: true,
+  });
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -74,6 +90,24 @@ export function BusinessWeatherProvider({ children }: { children: ReactNode }) {
       }
     };
     if (!fresh) void load();
+    const loadPrefs = async () => {
+      try {
+        const res = await api.get<{
+          dashboardDynamicBackground?: boolean;
+          dashboardWeatherEffects?: boolean;
+          dashboardSeasonalTheme?: boolean;
+        }>("/auth/me");
+        if (cancelled) return;
+        setPrefs({
+          dynamicBackground: res.data.dashboardDynamicBackground !== false,
+          weatherEffects: res.data.dashboardWeatherEffects !== false,
+          seasonalTheme: res.data.dashboardSeasonalTheme !== false,
+        });
+      } catch {
+        /* keep defaults; super admin and offline sessions stay on automatic */
+      }
+    };
+    void loadPrefs();
     const id = window.setInterval(() => void load(), WEATHER_FRESH_MS);
     return () => {
       cancelled = true;
@@ -82,14 +116,23 @@ export function BusinessWeatherProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const timeZone = weather?.timezone || DEFAULT_TZ;
-  const scene = sceneFor(weather, now);
+  const liveWeather = weather && weather.available !== false && weather.condition ? weather : null;
+  const scene = sceneFor(liveWeather, now);
+  const christmas =
+    prefs.dynamicBackground &&
+    prefs.seasonalTheme &&
+    isChristmasSeason(now, timeZone);
   const value: WeatherContextValue = {
-    weather,
+    weather: liveWeather,
     scene,
-    dark: sceneImageDark(scene),
+    dark: christmas || sceneImageDark(scene),
     timeZone,
     hour: zonedHour(now, timeZone),
     now,
+    christmas,
+    weatherMissing: weather?.available === false,
+    dynamicBackground: prefs.dynamicBackground,
+    weatherEffects: prefs.weatherEffects,
   };
 
   return (
@@ -119,6 +162,10 @@ export function useBusinessWeather() {
       timeZone: DEFAULT_TZ,
       hour: zonedHour(now, DEFAULT_TZ),
       now,
+      christmas: false,
+      weatherMissing: false,
+      dynamicBackground: true,
+      weatherEffects: true,
     };
   }
   return value;

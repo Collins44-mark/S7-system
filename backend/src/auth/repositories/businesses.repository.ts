@@ -16,6 +16,9 @@ const businessPublicSelect = {
   vrn: true,
   ownerName: true,
   logoDataUrl: true,
+  dashboardDynamicBackground: true,
+  dashboardWeatherEffects: true,
+  dashboardSeasonalTheme: true,
 } as const;
 
 @Injectable()
@@ -90,6 +93,9 @@ export class BusinessesRepository {
       logoDataUrl?: string | null;
       receiptPaperWidthMm?: number | null;
       printReceiptAfterSale?: boolean;
+      dashboardDynamicBackground?: boolean;
+      dashboardWeatherEffects?: boolean;
+      dashboardSeasonalTheme?: boolean;
     },
   ) {
     return this.prisma.business.update({

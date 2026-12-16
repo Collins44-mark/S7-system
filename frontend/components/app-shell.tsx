@@ -26,6 +26,11 @@ import { useSearch } from "@/lib/search-context";
 import type { Locale } from "@/lib/messages";
 import { cn } from "@/lib/utils";
 import { BusinessWeatherProvider, useBusinessWeather } from "@/lib/business-weather";
+import {
+  DashboardRangeProvider,
+  isDashboardDateRange,
+  useDashboardRange,
+} from "@/lib/dashboard-range";
 import { DashboardBackdrop } from "@/components/dashboard-backdrop";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -125,6 +130,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <BusinessWeatherProvider>
+    <DashboardRangeProvider>
     <ShellFrame
       pathname={pathname}
       drawerOpen={drawerOpen}
@@ -142,6 +148,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     >
       {children}
     </ShellFrame>
+    </DashboardRangeProvider>
     </BusinessWeatherProvider>
   );
 }
@@ -178,7 +185,12 @@ function ShellFrame({
   t: (key: string) => string;
 }) {
   const onDashboard = pathname === "/dashboard";
-  const { scene } = useBusinessWeather();
+  const { scene, dark, christmas, dynamicBackground, weatherEffects, weather } =
+    useBusinessWeather();
+  const { dateRange, setDateRange } = useDashboardRange();
+  const dashGlass = dark
+    ? "border border-white/35 bg-white/15 text-white shadow-[0_8px_24px_rgba(0,0,0,0.16)] backdrop-blur-xl hover:bg-white/25"
+    : "border border-white/60 bg-white/30 text-slate-800 shadow-[0_8px_24px_rgba(15,23,42,0.08)] backdrop-blur-xl hover:bg-white/45";
 
   return (
     <div className="relative flex h-screen w-full overflow-hidden bg-gradient-to-br from-blue-50 via-slate-50 to-indigo-50">
@@ -291,7 +303,16 @@ function ShellFrame({
       </aside>
 
       <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
-        {onDashboard ? <DashboardBackdrop scene={scene} /> : null}
+        {onDashboard ? (
+          <DashboardBackdrop
+            scene={scene}
+            enabled={dynamicBackground}
+            christmas={christmas}
+            effects={weatherEffects}
+            businessName={businessName}
+            weatherCode={weather?.weatherCode}
+          />
+        ) : null}
         <header
           className={cn(
             "relative z-20 flex shrink-0 items-center px-4 sm:px-6",
@@ -308,7 +329,7 @@ function ShellFrame({
               className={cn(
                 "h-10 w-10 shrink-0 text-slate-700 hover:bg-blue-500/10 hover:text-blue-700",
                 onDashboard
-                  ? "rounded-full border-0 bg-white shadow-[0_4px_14px_rgba(15,23,42,0.14)]"
+                  ? cn("rounded-full", dashGlass, dark ? "hover:text-white" : "hover:text-slate-800")
                   : "rounded-2xl border border-slate-200/80 bg-white/70 shadow-sm",
               )}
               onClick={() => setDrawerOpen(true)}
@@ -317,7 +338,7 @@ function ShellFrame({
             >
               <Menu className="h-5 w-5" strokeWidth={2.25} />
             </Button>
-            <div className={cn("relative min-w-0", onDashboard ? "flex-1" : "max-w-md flex-1")}>
+            <div className={cn("relative min-w-0", onDashboard ? "min-w-[7.5rem] flex-1" : "max-w-md flex-1")}>
               <Input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -325,13 +346,22 @@ function ShellFrame({
                 className={cn(
                   "pl-10 text-sm",
                   onDashboard
-                    ? "h-10 rounded-full border-white/80 bg-white/70 text-slate-800 shadow-sm backdrop-blur-md placeholder:text-slate-500"
+                    ? cn(
+                        "h-10 rounded-full",
+                        dark ? "placeholder:text-white/70" : "placeholder:text-slate-600",
+                        dashGlass,
+                      )
                     : "rounded-2xl border-slate-200/50 bg-slate-100/80",
                 )}
                 aria-label={t("common.search")}
               />
               {onDashboard ? (
-                <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                <Search
+                  className={cn(
+                    "pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2",
+                    dark ? "text-white/80" : "text-slate-600",
+                  )}
+                />
               ) : (
                 <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-xs text-slate-400">
                   ⌕
@@ -339,6 +369,41 @@ function ShellFrame({
               )}
             </div>
           </div>
+          {onDashboard ? (
+            <Select
+              value={dateRange}
+              onValueChange={(value) => {
+                if (value && isDashboardDateRange(value)) setDateRange(value);
+              }}
+            >
+              <SelectTrigger
+                className={cn(
+                  "h-10 w-40 shrink-0 rounded-full px-3.5 text-sm [&_svg]:text-current",
+                  dashGlass,
+                )}
+                aria-label={t("orders.filter.date")}
+              >
+                <SelectValue>
+                  {dateRange === "today"
+                    ? t("orders.filter.today")
+                    : dateRange === "week"
+                      ? t("orders.filter.week")
+                      : dateRange === "month"
+                        ? t("orders.filter.month")
+                        : dateRange === "year"
+                          ? t("orders.filter.year")
+                          : t("orders.filter.all")}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent className="min-w-40">
+                <SelectItem value="all">{t("orders.filter.all")}</SelectItem>
+                <SelectItem value="today">{t("orders.filter.today")}</SelectItem>
+                <SelectItem value="week">{t("orders.filter.week")}</SelectItem>
+                <SelectItem value="month">{t("orders.filter.month")}</SelectItem>
+                <SelectItem value="year">{t("orders.filter.year")}</SelectItem>
+              </SelectContent>
+            </Select>
+          ) : null}
           <Select
             value={locale}
             onValueChange={(v) => {
@@ -349,7 +414,10 @@ function ShellFrame({
               className={cn(
                 "shrink-0 text-xs sm:text-sm",
                 onDashboard
-                  ? "h-10 w-[4.5rem] rounded-full border-white/80 bg-white/75 px-3 text-slate-800 shadow-sm backdrop-blur-md"
+                  ? cn(
+                      "h-10 w-[4.5rem] rounded-full px-3 [&_svg]:text-current",
+                      dashGlass,
+                    )
                   : "h-9 w-[7.5rem] rounded-xl border-slate-200/80",
               )}
               aria-label={t("common.language")}
