@@ -210,7 +210,7 @@ export default function DashboardPage() {
           <>
             {error && <ErrorBanner message={error} onRetry={() => refetch()} />}
             {heading}
-            <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-7 lg:grid-cols-4 lg:gap-4">
+            <div className="dash-summary mt-6 grid grid-cols-2 gap-3 sm:mt-7 lg:grid-cols-4 lg:gap-4">
               <div className={`${SUMMARY_CARD} px-3.5 py-2.5 sm:px-4`}>
                 <div className="mb-1 flex items-center justify-between gap-2">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-700">

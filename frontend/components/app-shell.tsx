@@ -316,18 +316,21 @@ function ShellFrame({
         <header
           className={cn(
             "relative z-20 flex shrink-0 items-center px-4 sm:px-6",
-            onDashboard ? "justify-between gap-5 sm:gap-6" : "justify-between gap-3",
             onDashboard
-              ? "bg-transparent py-4"
-              : "glass border-b border-white/60 py-3",
+              ? "gap-1.5 bg-transparent px-3 py-3 sm:gap-5 sm:px-6 sm:py-4"
+              : "justify-between gap-3 glass border-b border-white/60 py-3",
           )}
         >
-          <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div
+            className={cn(
+              "flex min-w-0 flex-1 items-center gap-1.5 sm:gap-3",
+            )}
+          >
             <Button
               variant="ghost"
               size="icon-sm"
               className={cn(
-                "h-10 w-10 shrink-0 text-slate-700 hover:bg-blue-500/10 hover:text-blue-700",
+                "h-9 w-9 shrink-0 text-slate-700 hover:bg-blue-500/10 hover:text-blue-700 sm:h-10 sm:w-10",
                 onDashboard
                   ? cn("rounded-full", dashGlass, dark ? "hover:text-white" : "hover:text-slate-800")
                   : "rounded-2xl border border-slate-200/80 bg-white/70 shadow-sm",
@@ -338,7 +341,7 @@ function ShellFrame({
             >
               <Menu className="h-5 w-5" strokeWidth={2.25} />
             </Button>
-            <div className={cn("relative min-w-0", onDashboard ? "min-w-[7.5rem] flex-1" : "max-w-md flex-1")}>
+            <div className={cn("relative min-w-0 flex-1", !onDashboard && "max-w-md")}>
               <Input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -347,7 +350,7 @@ function ShellFrame({
                   "pl-10 text-sm",
                   onDashboard
                     ? cn(
-                        "h-10 rounded-full",
+                        "h-9 rounded-full pl-8 sm:h-10 sm:pl-10",
                         dark ? "placeholder:text-white/70" : "placeholder:text-slate-600",
                         dashGlass,
                       )
@@ -358,7 +361,7 @@ function ShellFrame({
               {onDashboard ? (
                 <Search
                   className={cn(
-                    "pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2",
+                    "pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 sm:left-3.5",
                     dark ? "text-white/80" : "text-slate-600",
                   )}
                 />
@@ -369,6 +372,11 @@ function ShellFrame({
               )}
             </div>
           </div>
+          <div
+            className={cn(
+              "contents",
+            )}
+          >
           {onDashboard ? (
             <Select
               value={dateRange}
@@ -378,7 +386,7 @@ function ShellFrame({
             >
               <SelectTrigger
                 className={cn(
-                  "h-10 w-40 shrink-0 rounded-full px-3.5 text-sm [&_svg]:text-current",
+                  "h-9 w-auto max-w-[9.25rem] shrink min-w-0 overflow-hidden rounded-full px-2.5 text-xs data-[size=default]:h-9 sm:h-10 sm:w-40 sm:max-w-none sm:shrink-0 sm:px-3.5 sm:text-sm sm:data-[size=default]:h-10 [&_svg]:text-current",
                   dashGlass,
                 )}
                 aria-label={t("orders.filter.date")}
@@ -415,7 +423,7 @@ function ShellFrame({
                 "shrink-0 text-xs sm:text-sm",
                 onDashboard
                   ? cn(
-                      "h-10 w-[4.5rem] rounded-full px-3 [&_svg]:text-current",
+                      "h-9 w-14 rounded-full px-2 data-[size=default]:h-9 sm:h-10 sm:w-[4.5rem] sm:px-3 sm:data-[size=default]:h-10 [&_svg]:text-current",
                       dashGlass,
                     )
                   : "h-9 w-[7.5rem] rounded-xl border-slate-200/80",
@@ -429,6 +437,7 @@ function ShellFrame({
               <SelectItem value="sw">{t("common.swahili")}</SelectItem>
             </SelectContent>
           </Select>
+          </div>
         </header>
         <main className="relative z-10 flex-1 overflow-y-auto p-4 sm:p-6">{children}</main>
       </div>

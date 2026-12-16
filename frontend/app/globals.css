@@ -229,6 +229,34 @@
     box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
   }
 
+  @media (min-width: 1200px) {
+    .dash-summary {
+      margin-top: calc(28.125vw - 15.5rem);
+    }
+    .dash-orders {
+      margin-top: 1.5rem;
+    }
+    .dash-snow,
+    .dash-rain,
+    .dash-clouds,
+    .dash-stars,
+    .dash-lightning {
+      height: 78%;
+    }
+    .dash-photo-scrim {
+      background: linear-gradient(
+        180deg,
+        rgba(15, 23, 42, 0.18) 0%,
+        rgba(15, 23, 42, 0.05) 22%,
+        rgba(244, 246, 251, 0) 42%,
+        rgba(244, 246, 251, 0.15) 56%,
+        rgba(246, 247, 251, 0.72) 70%,
+        #f6f7fb 82%,
+        #f6f7fb 100%
+      );
+    }
+  }
+
   .dash-weather {
     background: rgba(15, 23, 42, 0.38);
     backdrop-filter: blur(16px);
